@@ -142,8 +142,15 @@
 .album-track-panel ol { margin: 0; padding-left: 28px; }
 .album-track-panel li { padding: var(--album-space-2) 0; border-bottom: 1px solid #666; font-size: 16px; }
 .album-track-panel li:last-child { border-bottom: 0; }
+.album-tracklist-frame { overflow: hidden; transition: height 320ms cubic-bezier(.2, .8, .2, 1); }
+.album-tracklist-toggle { width: 100%; min-height: 36px; display: grid; place-items: center; margin-top: 4px; padding: 4px; border: 0; background: transparent; color: #fff; cursor: pointer; }
+.album-tracklist-toggle svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform 220ms ease; }
+.album-tracklist-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.album-tracklist-toggle:hover svg { transform: translateY(2px); }
+.album-tracklist-toggle:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 .album-no-tracks { margin: var(--album-space-3) 0; color: #aaa; }
 .album-down-mark { display: none; }
+.album-reviews-link-mobile { display: none; }
 
 .album-reviews-panel {
   display: flex;
@@ -285,6 +292,8 @@
   .album-track-heading { height: 0; margin: 0; overflow: hidden; font-size: 0; }
 
   .album-track-panel { margin-top: 0; border-radius: 12px; background: #242424; }
+  .album-tracklist-frame { height: auto !important; overflow: visible; }
+  .album-tracklist-toggle { display: none; }
 
   .album-reviews-panel { border-radius: var(--album-radius-panel); background: #a5a5a5; padding: var(--album-space-5) clamp(24px, 3.5vw, 44px); }
   .album-reviews-panel > .album-empty-reviews { display: none; }
@@ -299,14 +308,14 @@
 }
 
 @media (max-width: 760px) {
-  .album-page-wrap { padding: 12px 12px calc(66px + env(safe-area-inset-bottom)); }
+  .album-page-wrap { padding: 12px 12px calc(78px + env(safe-area-inset-bottom)); }
   .album-board { display: flex; min-height: 0; flex-direction: column; gap: 6px; padding: 0; border: 0; border-radius: 0; background: transparent; }
   .album-left-column { gap: 6px; }
   .album-review-launch { display: none; }
   .album-summary {
     min-height: 150px;
     grid-template-columns: 120px minmax(0, 1fr);
-    grid-template-rows: 1fr auto;
+    grid-template-rows: auto auto;
     column-gap: 20px;
     padding: 14px 16px;
     border-radius: 15px;
@@ -315,14 +324,15 @@
   .album-page-loading { min-height: calc(100dvh - 78px - env(safe-area-inset-bottom)); }
   .album-empty-reviews,.album-page-message { padding: 20px; }
   .album-cover { grid-row: 1 / 3; width: 120px; border: 0; border-radius: 12px; background: transparent; }
-  .album-summary h1 { margin: 10px 0 0; font-size: 18px; }
+  .album-summary h1 { align-self: start; margin: 10px 0 0; font-size: 18px; }
   .album-summary p { align-self: end; gap: 2px; margin: 0 0 8px; font-size: 11px; }
   .album-review-toggle-desktop { display: none; }
-  .album-review-toggle-mobile {
+  .album-reviews-link-mobile {
     display: grid;
     order: 3;
     width: 100%;
-    height: 52px;
+    min-height: 52px;
+    place-items: center;
     margin: 0;
     border: 0;
     border-radius: 14px;
@@ -330,50 +340,26 @@
     color: #ddd;
     font-size: 16px;
     text-decoration: underline;
+    text-underline-offset: 3px;
+    transition: background .16s ease, transform .16s ease;
   }
+  .album-reviews-link-mobile:hover { background: #333; transform: translateY(-1px); }
+  .album-reviews-link-mobile:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
   .album-track-heading { display: none; }
   .album-track-panel {
-    order: 2;
-    min-height: 387px;
-    flex: none;
-    padding: 16px 24px 18px 22px;
+    padding: 16px 24px 12px 22px;
     border-radius: 15px;
     background: #242424;
     color: #aaa;
   }
+  .album-tracklist-frame { overflow: hidden; }
+  .album-tracklist-frame ol { padding-left: 24px; }
+  .album-tracklist-frame li { min-height: 30px; padding: 4px 0; font-size: 16px; }
+  .album-tracklist-toggle { display: grid; min-height: 32px; margin-top: 4px; }
+  .album-review-composer,.album-reviews-panel { display: none; }
   .album-track-panel ol { padding-left: 24px; }
   .album-track-panel li { min-height: 30px; padding: 4px 0; border-color: #666; font-size: 16px; }
-  .album-reviews-panel { gap: 10px; overflow: visible; padding: 0; border: 0; background: transparent; }
-  .album-review-composer {
-    position: static;
-    display: flex;
-    align-self: stretch;
-    width: 100%;
-    max-height: none;
-    min-height: 230px;
-    flex: none;
-    flex-direction: column;
-    margin: 0;
-    inset: auto;
-    padding: 10px 14px 12px;
-    overflow: visible;
-    border: 1px solid #aaa;
-    border-radius: 15px;
-    background: #dedede;
-    box-shadow: 0 3px 5px #0005;
-    color: #222;
-  }
-  .album-review-composer textarea { min-height: 0; height: auto; flex: 1 1 auto; margin: 0; padding: 5px 2px; resize: none; }
-  .composer-close,.composer-rating > span { display: none; }
-  .composer-cancel { display: none; }
-  .composer-rating button.vinyl-rating-button { width: 27px; height: 27px; flex-basis: 27px; }
-  .composer-post { min-width: 88px; }
-  .album-review-entry { min-height: 0; padding: 11px 14px; border-radius: 13px; }
-  .album-review-entry > span { margin-bottom: 3px; }
-  .album-review-entry small { margin-top: 5px; }
-  .album-review-rating { margin-top: 5px; }
-  .composer-rating { gap: 5px; }
-  .album-post-notice { position: static; margin: 7px 0 0; text-align: left; white-space: normal; transform: none; }
+  .album-post-notice { display: none; }
 }
 
 @media (max-width: 380px) {
@@ -381,5 +367,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .album-review-toggle { transition: none; }
+  .album-review-toggle,.album-tracklist-frame,.album-tracklist-toggle svg { transition: none; }
 }

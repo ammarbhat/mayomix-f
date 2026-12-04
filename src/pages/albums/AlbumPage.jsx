@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useParams } from 'react-router'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router'
 import AppHeader from '../../components/layout/AppHeader.jsx'
 import { apiRequest, clearStoredToken, createAlbumReview, getAlbumDetails, getAlbumReviews, getStoredToken, getUserReviews, getAlbumTracklist, itemDetails } from '../../api/api.js'
 import RatingVinyls from '../../components/ratings/RatingVinyls.jsx'
@@ -14,6 +14,9 @@ function AlbumPage() {
   const [reviews, setReviews] = useState([])
   const [loading, setLoading] = useState(true)
   const [tracklistLoading, setTracklistLoading] = useState(true)
+  const [tracklistExpanded, setTracklistExpanded] = useState(false)
+  const [tracklistHeights, setTracklistHeights] = useState(null)
+  const tracklistRef = useRef(null)
   const [error, setError] = useState('')
   const [reviewsError, setReviewsError] = useState('')
   const [composerOpen, setComposerOpen] = useState(false)
@@ -32,6 +35,8 @@ function AlbumPage() {
     async function load() {
       setLoading(true)
       setTracklistLoading(true)
+      setTracklistExpanded(false)
+      setTracklistHeights(null)
       setError('')
       setReviewCheck('checking')
       setOwnReview(null)
@@ -83,7 +88,6 @@ function AlbumPage() {
             }
             setOwnReview(matchingReview)
             setReviewCheck(matchingReview ? 'reviewed' : 'available')
-            if (!matchingReview && window.matchMedia('(max-width: 760px)').matches) setComposerOpen(true)
           } catch {
             if (!cancelled) setReviewCheck('error')
           }
@@ -154,9 +158,44 @@ function AlbumPage() {
   const year = album?.['first-release-date']?.slice(0, 4) || album?.year || ''
   const genre = (album?.genres?.[0]?.name || 'Pop').replace(/\b[a-z]/g, (letter) => letter.toUpperCase())
   const tracks = album?.tracks || album?.tracklist || album?.media?.flatMap((medium) => medium.tracks || []) || []
+  const hasTracklistDisclosure = tracks.length > 13
+  const tracklistId = `tracklist-${mbid}`
   const displayedReviews = [...reviews]
   if (ownReview && !displayedReviews.some((review) => String(review.id || review.review_id) === String(ownReview.id || ownReview.review_id))) displayedReviews.push(ownReview)
   const albumMetadataLoading = loading || tracklistLoading
+
+  useLayoutEffect(() => {
+    const list = tracklistRef.current
+    if (!list || tracks.length <= 13) {
+      setTracklistHeights(null)
+      return undefined
+    }
+
+    let frame = 0
+    const measure = () => {
+      const items = list.querySelectorAll('li')
+      if (items.length <= 13) return
+      const listTop = list.getBoundingClientRect().top
+      const collapsed = Math.ceil(items[12].getBoundingClientRect().bottom - listTop)
+      const expanded = Math.ceil(list.scrollHeight)
+      setTracklistHeights((current) => current?.collapsed === collapsed && current?.expanded === expanded ? current : { collapsed, expanded })
+    }
+    const queueMeasure = () => {
+      window.cancelAnimationFrame(frame)
+      frame = window.requestAnimationFrame(measure)
+    }
+    measure()
+    const observer = new ResizeObserver(queueMeasure)
+    observer.observe(list)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
+  }, [tracks])
+
+  const tracklistFrameStyle = hasTracklistDisclosure && tracklistHeights
+    ? { height: `${tracklistExpanded ? tracklistHeights.expanded : tracklistHeights.collapsed}px` }
+    : undefined
 
   return <main className="album-page">
       <AppHeader />
@@ -175,10 +214,18 @@ function AlbumPage() {
           </div>
           <div className="album-track-heading">Tracklist</div>
           <div className="album-track-panel">
-            {tracks.length ? <ol>{tracks.map((track, index) => <li key={track.id || `${track.title}-${index}`}>{track.title || track.recording?.title || `Track ${index + 1}`}</li>)}</ol> : <p className="album-no-tracks">Tracklist unavailable.</p>}
+            {tracks.length ? <>
+              <div id={tracklistId} className="album-tracklist-frame" style={tracklistFrameStyle}>
+                <ol ref={tracklistRef}>{tracks.map((track, index) => <li key={track.id || `${track.title}-${index}`}>{track.title || track.recording?.title || `Track ${index + 1}`}</li>)}</ol>
+              </div>
+              {hasTracklistDisclosure && <button className="album-tracklist-toggle" type="button" aria-controls={tracklistId} aria-expanded={tracklistExpanded} onClick={() => setTracklistExpanded((expanded) => !expanded)}>
+                <span className="sr-only">{tracklistExpanded ? 'Show the first 13 tracks' : `Show all ${tracks.length} tracks`}</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 8 7 7 7-7" /></svg>
+              </button>}
+            </> : <p className="album-no-tracks">Tracklist unavailable.</p>}
             <span className="album-down-mark" aria-hidden="true">⌄</span>
           </div>
-          {reviewCheck === 'available' && <button className="album-review-toggle album-review-toggle-mobile" type="button" aria-label={composerOpen ? 'Close review composer' : 'Write an album review'} aria-expanded={composerOpen} onClick={() => { setComposerOpen((open) => !open); setNotice('') }}>Reviews</button>}
+          <Link className="album-reviews-link-mobile" to={`/albums/${encodeURIComponent(mbid)}/reviews`}>Reviews</Link>
         </section>
         {reviewCheck === 'available' && composerOpen && <form className="album-review-composer" onSubmit={submitReview}>
             <button className="composer-close" type="button" aria-label="Close review composer" onClick={() => setComposerOpen(false)}>×</button>
