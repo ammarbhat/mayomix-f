@@ -10,6 +10,7 @@ import ActivityPage from '../pages/activity/ActivityPage.jsx'
 import TastePage from '../pages/taste/TastePage.jsx'
 import EditProfilePage from '../pages/profile/EditProfilePage.jsx'
 import SettingsPage from '../pages/settings/SettingsPage.jsx'
+import { AuthProvider, RequireAuth } from './AuthContext.jsx'
 
 function App() {
   const { pathname } = useLocation()
@@ -18,21 +19,25 @@ function App() {
   }, [pathname])
 
   return (
-    <Routes>
-      <Route path="/" element={<LoginPage />} />
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/profile" element={<ProfilePage key="self-profile" />} />
-      <Route path="/users/:username" element={<ProfilePage key={`public-profile:${pathname}`} />} />
-      <Route path="/users/:username/reviews" element={<UserReviewsPage />} />
-      <Route path="/search" element={<SearchPage />} />
-      <Route path="/albums/:mbid" element={<AlbumPage />} />
-      <Route path="/albums/:mbid/reviews" element={<AlbumReviewsPage />} />
-      <Route path="/activity" element={<ActivityPage />} />
-      <Route path="/taste" element={<TastePage />} />
-      <Route path="/edit-profile" element={<EditProfilePage />} />
-      <Route path="/settings/*" element={<SettingsPage />} />
-      <Route path="*" element={<LoginPage />} />
-    </Routes>
+    <AuthProvider>
+      <Routes>
+        <Route path="/" element={<LoginPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/users/:username/reviews" element={<UserReviewsPage />} />
+        <Route element={<RequireAuth />}>
+          <Route path="/profile" element={<ProfilePage key="self-profile" />} />
+          <Route path="/users/:username" element={<ProfilePage key={`public-profile:${pathname}`} />} />
+          <Route path="/search" element={<SearchPage />} />
+          <Route path="/albums/:mbid" element={<AlbumPage />} />
+          <Route path="/albums/:mbid/reviews" element={<AlbumReviewsPage />} />
+          <Route path="/activity" element={<ActivityPage />} />
+          <Route path="/taste" element={<TastePage />} />
+          <Route path="/edit-profile" element={<EditProfilePage />} />
+          <Route path="/settings/*" element={<SettingsPage />} />
+        </Route>
+        <Route path="*" element={<LoginPage />} />
+      </Routes>
+    </AuthProvider>
   )
 }
 

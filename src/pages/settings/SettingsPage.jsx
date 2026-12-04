@@ -44,11 +44,6 @@ function AccountInformation({ token }) {
       if (!cancelled) setUser(profile)
     }).catch((requestError) => {
       if (cancelled) return
-      if (requestError.status === 401) {
-        clearStoredToken()
-        window.location.replace('/login')
-        return
-      }
       setError(requestError.message || 'Account information could not be loaded.')
     })
     return () => { cancelled = true }
@@ -99,10 +94,7 @@ function ChangePassword({ token }) {
     } catch (error) {
       if (error.status === 401 && /incorrect password/i.test(error.message || '')) setFeedback({ type: 'error', text: 'Password Incorrect!' })
       else if (error.status === 409) setFeedback({ type: 'error', text: 'New password cannot be same as old password.' })
-      else if (error.status === 401 || /unauthorized|unauthenticated|credentials/i.test(error.message || '')) {
-        clearStoredToken()
-        window.location.replace('/login')
-      } else setFeedback({ type: 'error', text: error.message || 'Password could not be changed. Try again.' })
+      else setFeedback({ type: 'error', text: error.message || 'Password could not be changed. Try again.' })
     } finally {
       setSubmitting(false)
     }
@@ -140,10 +132,7 @@ function ChangeUsername({ token }) {
       if (!cancelled) setCurrentUsername(user.username || '')
     }).catch((error) => {
       if (cancelled) return
-      if (error.status === 401) {
-        clearStoredToken()
-        window.location.replace('/login')
-      } else setFeedback({ type: 'error', text: error.message || 'Username could not be loaded.' })
+      setFeedback({ type: 'error', text: error.message || 'Username could not be loaded.' })
     }).finally(() => {
       if (!cancelled) setLoading(false)
     })
@@ -167,14 +156,11 @@ function ChangeUsername({ token }) {
       setCurrentUsername(username)
       setNewUsername(`@${username}`)
       setFeedback({ type: 'success', text: 'Username changed successfully!', detail: 'Sign in again with your new username to continue.' })
+      sessionStorage.setItem('mayomix.login_notice', 'Your username changed. Sign in again with your new username.')
       clearStoredToken()
-      window.setTimeout(() => window.location.replace('/login'), 3000)
     } catch (error) {
       if (error.status === 409) setFeedback({ type: 'error', text: 'Username taken.' })
-      else if (error.status === 401) {
-        clearStoredToken()
-        window.location.replace('/login')
-      } else setFeedback({ type: 'error', text: error.message || 'Username could not be changed. Try again.' })
+      else setFeedback({ type: 'error', text: error.message || 'Username could not be changed. Try again.' })
     } finally {
       setSaving(false)
     }
@@ -375,11 +361,7 @@ function DeleteAccount({ token, onConfirmOpenChange }) {
     apiRequest('/users/me', { token }).then((user) => {
       if (!cancelled) setUsername(user.username || '')
     }).catch((error) => {
-      if (cancelled) return
-      if (error.status === 401) {
-        clearStoredToken()
-        window.location.replace('/login')
-      } else setFeedback({ text: error.message || 'Username could not be loaded.' })
+      if (!cancelled) setFeedback({ text: error.message || 'Username could not be loaded.' })
     }).finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [token])
@@ -415,15 +397,11 @@ function DeleteAccount({ token, onConfirmOpenChange }) {
       })
       sessionStorage.setItem('mayomix.account_deleted_notice', '1')
       clearStoredToken()
-      window.location.replace('/login')
     } catch (error) {
       setConfirmation(false)
       if (error.status === 401 && /incorrect password/i.test(error.message || '')) setFeedback({ text: 'Incorrect Password!' })
       else if (error.status === 404) setFeedback({ text: 'Incorrect Username!' })
-      else if (error.status === 401) {
-        clearStoredToken()
-        window.location.replace('/login')
-      } else setFeedback({ text: error.message || 'Account could not be deleted. Try again.' })
+      else setFeedback({ text: error.message || 'Account could not be deleted. Try again.' })
     } finally { setDeleting(false) }
   }
 
@@ -468,13 +446,8 @@ function SettingsPage() {
     }
   }, [])
 
-  useEffect(() => {
-    if (!token) window.location.replace('/login')
-  }, [token])
-
   function confirmLogOut() {
     clearStoredToken()
-    window.location.replace('/login')
   }
 
   function sectionLink(section) {
@@ -482,7 +455,6 @@ function SettingsPage() {
     return <Link key={section.id} className={`settings-nav-link${active === section.id ? ' is-active' : ''}`} to={`/settings/${section.id}`} aria-current={active === section.id ? 'page' : undefined}>{section.label}</Link>
   }
 
-  if (!token) return null
   return <main className={`settings-page${isSettingsHome ? ' is-mobile-settings-home' : ' is-mobile-settings-detail'}${active === 'edit-profile' ? ' is-mobile-edit-profile' : ''}`} inert={logoutOpen || deleteConfirmOpen}>
     <AppHeader alwaysShowMobileNavigation />
     <section className="settings-shell" aria-label="Settings">

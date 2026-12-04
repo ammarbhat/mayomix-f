@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { apiRequest, clearStoredToken, createAlbumReview, getAlbumDetails, getAlbumReviews, getStoredToken, getUserReviews, itemDetails } from '../../api/api.js'
+import { apiRequest, createAlbumReview, getAlbumDetails, getAlbumReviews, getStoredToken, getUserReviews, itemDetails } from '../../api/api.js'
 import AppHeader from '../../components/layout/AppHeader.jsx'
 import MetadataBuffering from '../../components/feedback/MetadataBuffering.jsx'
 import RatingVinyls from '../../components/ratings/RatingVinyls.jsx'
@@ -38,7 +38,6 @@ function AlbumReviewsPage() {
   const [notice, setNotice] = useState('')
 
   useEffect(() => {
-    if (!token) { window.location.replace('/login'); return undefined }
     let cancelled = false
     async function load() {
       setLoading(true)
@@ -87,10 +86,7 @@ function AlbumReviewsPage() {
         } else setReviewCheck('error')
       } catch (requestError) {
         if (cancelled) return
-        if (/401|unauthorized|unauthenticated|not authenticated|credentials/i.test(requestError.message)) {
-          clearStoredToken()
-          window.location.replace('/login')
-        } else setError(requestError.message || 'Could not load this album.')
+        setError(requestError.message || 'Could not load this album.')
       } finally {
         if (!cancelled) setLoading(false)
       }

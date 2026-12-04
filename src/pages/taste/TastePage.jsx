@@ -3,7 +3,7 @@ import AppHeader from '../../components/layout/AppHeader.jsx'
 import RatingVinyls from '../../components/ratings/RatingVinyls.jsx'
 import MetadataBuffering from '../../components/feedback/MetadataBuffering.jsx'
 import usePagedMusicSearch from '../../hooks/usePagedMusicSearch.js'
-import { addTasteItem, apiRequest, clearStoredToken, getMyTasteList, getStoredToken, getUserReviews, itemDetails, removeTasteItem, searchAlbums, searchSongs, updateTasteItem } from '../../api/api.js'
+import { addTasteItem, apiRequest, getMyTasteList, getStoredToken, getUserReviews, itemDetails, removeTasteItem, searchAlbums, searchSongs, updateTasteItem } from '../../api/api.js'
 import './TastePage.css'
 
 const sections = [
@@ -343,10 +343,6 @@ function TastePage() {
   const dirty = !sameTaste(saved, draft)
 
   useEffect(() => {
-    if (!token) {
-      window.location.replace('/login')
-      return undefined
-    }
     let cancelled = false
     async function loadTaste() {
       try {
@@ -386,10 +382,7 @@ function TastePage() {
       setLoadFailures(failedCategories)
       if (errors.length) setLoadError(`Could not load some lists. Save will retry each affected list before writing. ${errors.join(' · ')}`)
       } catch (error) {
-        if (!cancelled && /401|unauthorized|unauthenticated|not authenticated|credentials/i.test(error.message || '')) {
-          clearStoredToken()
-          window.location.replace('/login')
-        } else if (!cancelled) setLoadError(error.message || 'Your taste lists could not be loaded.')
+        if (!cancelled) setLoadError(error.message || 'Your taste lists could not be loaded.')
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -399,7 +392,6 @@ function TastePage() {
   }, [token])
 
   useEffect(() => {
-    if (!token) return undefined
     let cancelled = false
     async function loadRatings() {
       try {
@@ -567,7 +559,6 @@ function TastePage() {
     if (await save()) confirmLeave()
   }
 
-  if (!token) return null
   const tasteMetadataPending = Object.values(draft).flat().some((item) => {
     const details = itemDetails(item)
     return Boolean(details.metadataLoading || (details.mbid && details.title === details.mbid && !details.metadataLoaded))

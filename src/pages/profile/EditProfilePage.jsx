@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import AppHeader from '../../components/layout/AppHeader.jsx'
-import { apiRequest, clearStoredToken, getMyTasteList, getStoredToken, normalizeArtworkUrl, searchAlbums, searchArtists } from '../../api/api.js'
+import { apiRequest, getMyTasteList, getStoredToken, normalizeArtworkUrl, searchAlbums, searchArtists } from '../../api/api.js'
 import { GENRES } from '../../data/genreOptions.js'
 import usePagedMusicSearch from '../../hooks/usePagedMusicSearch.js'
 import './EditProfilePage.css'
@@ -238,7 +238,6 @@ function EditProfilePage({ embedded = false }) {
   }
 
   useEffect(() => {
-    if (!token) { window.location.replace('/login'); return undefined }
     let cancelled = false
     async function load() {
       try {
@@ -270,7 +269,6 @@ function EditProfilePage({ embedded = false }) {
         setLoaded(true)
       } catch (error) {
         if (cancelled) return
-        if (/401|unauthorized|unauthenticated|credentials/i.test(error.message || '')) { clearStoredToken(); window.location.replace('/login'); return }
         setLoadError(error.message || 'Profile could not be loaded.')
       }
     }
@@ -401,7 +399,6 @@ function EditProfilePage({ embedded = false }) {
     finally { setSaving(false) }
   }
 
-  if (!token) return null
   const hasMobileChanges = loaded && (
     Object.keys(baselineProfile).some((field) => (profile[field] || '') !== (baselineProfile[field] || ''))
     || !sameRankedItems(genres, baselineGenres)

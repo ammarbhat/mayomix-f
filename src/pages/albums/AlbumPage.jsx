@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import AppHeader from '../../components/layout/AppHeader.jsx'
-import { apiRequest, clearStoredToken, createAlbumReview, getAlbumDetails, getAlbumReviews, getStoredToken, getUserReviews, getAlbumTracklist, itemDetails } from '../../api/api.js'
+import { apiRequest, createAlbumReview, getAlbumDetails, getAlbumReviews, getStoredToken, getUserReviews, getAlbumTracklist, itemDetails } from '../../api/api.js'
 import RatingVinyls from '../../components/ratings/RatingVinyls.jsx'
 import MetadataBuffering from '../../components/feedback/MetadataBuffering.jsx'
 import ReviewActions from '../../components/reviews/ReviewActions.jsx'
@@ -29,7 +29,6 @@ function AlbumPage() {
   const [notice, setNotice] = useState('')
 
   useEffect(() => {
-    if (!token) { window.location.replace('/login'); return undefined }
     let cancelled = false
     let tracklistPending = false
     async function load() {
@@ -96,10 +95,7 @@ function AlbumPage() {
         }
       } catch (requestError) {
         if (!cancelled) {
-          if (/401|unauthorized|unauthenticated|not authenticated|credentials/i.test(requestError.message)) {
-            clearStoredToken()
-            window.location.replace('/login')
-          } else setError(requestError.message || 'Could not load this album.')
+          setError(requestError.message || 'Could not load this album.')
         }
       } finally {
         if (!cancelled) {

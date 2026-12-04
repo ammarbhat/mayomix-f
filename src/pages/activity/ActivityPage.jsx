@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { acceptConnectionRequest, apiRequest, clearStoredToken, deleteConnection, getActivity, getAlbumDetails, getConnections, getPendingConnections, getSentConnections, getStoredToken, normalizeArtworkUrl } from '../../api/api.js'
+import { acceptConnectionRequest, apiRequest, deleteConnection, getActivity, getAlbumDetails, getConnections, getPendingConnections, getSentConnections, getStoredToken, normalizeArtworkUrl } from '../../api/api.js'
 import AppHeader from '../../components/layout/AppHeader.jsx'
 import RatingVinyls from '../../components/ratings/RatingVinyls.jsx'
 import MetadataBuffering from '../../components/feedback/MetadataBuffering.jsx'
@@ -204,22 +204,10 @@ function ActivityPage() {
   const [confirmation, setConfirmation] = useState(null)
 
   useEffect(() => {
-    if (!token) {
-      window.location.replace('/login')
-      return undefined
-    }
     let cancelled = false
     Promise.allSettled([getPendingConnections(token), getSentConnections(token), getConnections(token), getActivity(token)])
       .then(([incomingResult, outgoingResult, connectionsResult, feedResult]) => {
         if (cancelled) return
-        const results = [incomingResult, outgoingResult, connectionsResult, feedResult]
-        const authFailure = results.find((result) => result.status === 'rejected'
-          && /401|unauthorized|unauthenticated|not authenticated|credentials/i.test(result.reason?.message || ''))
-        if (authFailure) {
-          clearStoredToken()
-          window.location.replace('/login')
-          return
-        }
         if (incomingResult.status === 'fulfilled') setPending(incomingResult.value)
         else setPendingError(incomingResult.reason?.message || 'Requests could not be loaded.')
         if (outgoingResult.status === 'fulfilled') setSent(outgoingResult.value)

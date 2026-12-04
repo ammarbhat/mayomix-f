@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { apiRequest, cacheProfileArtwork, clearStoredToken, getConnectionStatus, getStoredToken, getTasteList, itemDetails, normalizeArtworkUrl, normalizeUserResponse, sendConnectionRequest } from '../../api/api.js'
+import { apiRequest, cacheProfileArtwork, getConnectionStatus, getStoredToken, getTasteList, itemDetails, normalizeArtworkUrl, normalizeUserResponse, sendConnectionRequest } from '../../api/api.js'
 import { getTokenScope } from '../../app/queryKeys.js'
 import { getProfileSnapshot, saveProfileSnapshot } from './profileSnapshotCache.js'
 import RatingVinyls from '../../components/ratings/RatingVinyls.jsx'
@@ -103,11 +103,6 @@ function ProfilePage() {
   }, [isPublicProfile, profile])
 
   useEffect(() => {
-    if (!token) {
-      window.location.replace('/login')
-      return
-    }
-
     let cancelled = false
     async function loadProfile() {
       if (!getProfileSnapshot(profileCacheKey)) setLoading(true)
@@ -170,11 +165,6 @@ function ProfilePage() {
         if (hasTasteLoadError) setError('Some taste lists could not be loaded.')
       } catch (requestError) {
         if (cancelled) return
-        if (/401|unauthorized|unauthenticated|not authenticated|credentials/i.test(requestError.message)) {
-          clearStoredToken()
-          window.location.replace('/login')
-          return
-        }
         setError(requestError.message || 'Could not load profile data.')
       } finally {
         if (!cancelled) setLoading(false)
@@ -206,7 +196,6 @@ function ProfilePage() {
     }
   }
 
-  if (!token) return null
 
   const user = profile.user || {}
   const handle = user.username || user.handle || user.name || 'listener'

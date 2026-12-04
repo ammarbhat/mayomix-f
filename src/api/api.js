@@ -8,6 +8,7 @@ export const API_ROOT = (import.meta.env?.VITE_API_BASE_URL || (
 )).replace(/\/$/, '')
 const TOKEN_KEY = 'mayomix.access_token'
 const TOKEN_TYPE_KEY = 'mayomix.token_type'
+export const AUTH_CHANGE_EVENT = 'mayomix:auth-change'
 const USE_LOCAL_ARTWORK_PROXY = Boolean(import.meta.env?.DEV || (
   typeof window !== 'undefined'
   && window.location.protocol === 'http:'
@@ -31,6 +32,14 @@ async function performApiRequest(path, token, options) {
       : typeof payload === 'object' && typeof payload?.error === 'string'
         ? payload.error
         : `Request failed (${response.status})`
+    const pathname = new URL(path, 'http://mayomix.local').pathname
+    const method = (options.method || 'GET').toUpperCase()
+    const isPasswordVerificationFailure = /incorrect password/i.test(message)
+      && (pathname === '/users/me/password' || (method === 'DELETE' && /^\/users\/[^/]+$/.test(pathname)))
+    if (response.status === 401 && token && getStoredToken() === token && !isPasswordVerificationFailure) {
+      sessionStorage.setItem('mayomix.login_notice', 'Your session expired. Please sign in again.')
+      clearStoredToken()
+    }
     const error = new Error(message)
     error.status = response.status
     throw error
@@ -160,6 +169,7 @@ export async function signIn(username, password) {
   clearPrivateQueriesExcept()
   sessionStorage.setItem(TOKEN_KEY, tokenData.access_token)
   sessionStorage.setItem(TOKEN_TYPE_KEY, tokenData.token_type || 'Bearer')
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(AUTH_CHANGE_EVENT))
 }
 
 export async function signUp(user, password) {
@@ -208,6 +218,7 @@ export function clearStoredToken() {
   clearPrivateQueriesExcept()
   sessionStorage.removeItem(TOKEN_KEY)
   sessionStorage.removeItem(TOKEN_TYPE_KEY)
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(AUTH_CHANGE_EVENT))
 }
 
 function listFromPayload(payload) {

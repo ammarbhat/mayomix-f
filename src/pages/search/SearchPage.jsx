@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import {
-  clearStoredToken,
   getConnectionStatus,
   getAlbumDetails,
   getTopRatedAlbums,
@@ -204,11 +203,6 @@ function SearchPage() {
   const [searchError, setSearchError] = useState('')
 
   useEffect(() => {
-    if (!token) {
-      window.location.replace('/login')
-      return undefined
-    }
-
     let cancelled = false
     async function loadTopAlbums() {
       try {
@@ -217,10 +211,7 @@ function SearchPage() {
         setTopAlbums(albums)
       } catch (error) {
         if (!cancelled) {
-          if (/401|unauthorized|unauthenticated|not authenticated|credentials/i.test(error.message)) {
-            clearStoredToken()
-            window.location.replace('/login')
-          } else setTopAlbumsError(error.message || 'Could not load top rated albums.')
+          setTopAlbumsError(error.message || 'Could not load top rated albums.')
         }
       } finally {
         if (!cancelled) setTopAlbumsLoading(false)
@@ -266,11 +257,6 @@ function SearchPage() {
       const found = await searchUsers(term, token)
       if (requestId === searchRequestRef.current) setUserResults(found)
     } catch (error) {
-      if (/401|unauthorized|unauthenticated|not authenticated|credentials/i.test(error.message)) {
-        clearStoredToken()
-        window.location.replace('/login')
-        return
-      }
       if (requestId === searchRequestRef.current) setSearchError(error.message || 'Search could not be completed.')
     } finally {
       if (requestId === searchRequestRef.current) setUserSearchLoading(false)

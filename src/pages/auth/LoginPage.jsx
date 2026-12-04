@@ -1,11 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { signIn, signUp } from '../../api/api.js'
 import { preloadVinylAssets } from '../../app/vinylAssets.js'
 import { GENRES } from '../../data/genreOptions.js'
 import './LoginPage.css'
 
 function LoginPage() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [loginNotice] = useState(() => {
+    const notice = sessionStorage.getItem('mayomix.login_notice') || ''
+    sessionStorage.removeItem('mayomix.login_notice')
+    return notice
+  })
   const [accountDeletedNotice, setAccountDeletedNotice] = useState(() => {
     const pending = sessionStorage.getItem('mayomix.account_deleted_notice') === '1'
     if (pending) sessionStorage.removeItem('mayomix.account_deleted_notice')
@@ -45,7 +52,8 @@ function LoginPage() {
       }
       await signIn(username, password)
       void preloadVinylAssets()
-      window.location.assign('/profile')
+      const destination = location.state?.from
+      navigate(destination ? `${destination.pathname}${destination.search || ''}${destination.hash || ''}` : '/profile', { replace: true })
     } catch (requestError) {
       setError(requestError.message || (isSigningUp ? 'Could not create your account.' : 'Could not sign in. Check the API and your login details.'))
     } finally {
@@ -73,6 +81,7 @@ function LoginPage() {
       <section className="login-panel">
         <div className="login-form-wrap">
           <h1>{isSigningUp ? 'Create account' : 'Sign in'}</h1>
+          {loginNotice && <p className="login-notice" role="status">{loginNotice}</p>}
           <form className="login-form" onSubmit={handleSubmit} noValidate>
             {isSigningUp && <>
               <label htmlFor="login-name">Name</label>

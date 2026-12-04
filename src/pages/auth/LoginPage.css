@@ -35,6 +35,7 @@
 .login-submit:disabled { cursor: wait; opacity: .7; }
 .login-submit span { font-size: 15px; }
 .login-error { margin: 12px 0 0; color: #333; font-size: 11px; line-height: 1.5; }
+.login-notice { margin: -18px 0 18px; color: #4e6a45; font-size: 13px; line-height: 1.45; }
 .login-switch { margin: 20px 0 0; color: #666; font-size: 12px; text-align: center; }
 .login-switch button { padding: 0; border: 0; background: transparent; color: #111; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .login-genre-picker { margin-top: 0; }
