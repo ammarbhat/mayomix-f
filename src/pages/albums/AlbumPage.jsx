@@ -215,7 +215,7 @@ function AlbumPage() {
             <span>@{review.username || review.user?.username || review.reviewer?.username || review.author?.username || (isOwnReview ? currentUsername : '') || 'listener'}</span>
             <p>{review.review_str || review.review_text || ''}</p>
             <RatingVinyls className="album-review-rating" size="small" rating={review.rating} />
-          </article>}) : !loading && !error && reviewsError ? <p className="album-empty-reviews">Reviews are temporarily unavailable.</p> : null}
+          </article>}) : !loading && !error && !reviewsError ? <p className="album-empty-reviews">No reviews yet. Start the conversation.</p> : null}
         </section>
         </>}
       </section>
