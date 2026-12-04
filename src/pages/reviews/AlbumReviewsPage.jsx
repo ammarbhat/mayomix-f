@@ -137,6 +137,7 @@ function AlbumReviewsPage() {
   const title = details.title && details.title !== mbid ? details.title : 'Album'
   const displayedReviews = [...reviews]
   if (ownReview && !displayedReviews.some((review) => String(review.id || review.review_id) === String(ownReview.id || ownReview.review_id))) displayedReviews.unshift(ownReview)
+  const canComposeReview = reviewCheck === 'available' || reviewCheck === 'error'
 
   return <main className="album-reviews-page">
     <AppHeader />
@@ -151,8 +152,8 @@ function AlbumReviewsPage() {
         {loading && <div className="album-reviews-loading"><MetadataBuffering label="Loading album reviews" /></div>}
         {error && !loading && <p className="album-reviews-message is-error" role="alert">{error}</p>}
         {!loading && !error && <>
-          {reviewCheck === 'available' && <button className="album-review-compose-trigger" type="button" aria-expanded={composerOpen} onClick={() => { setComposerOpen((open) => !open); setNotice('') }}>{composerOpen ? 'Close review' : 'Write a review'}</button>}
-          {reviewCheck === 'available' && composerOpen && <form className="album-reviews-composer" onSubmit={submitReview} noValidate>
+          {canComposeReview && <button className="album-review-compose-trigger" type="button" aria-expanded={composerOpen} onClick={() => { setComposerOpen((open) => !open); setNotice('') }}>{composerOpen ? 'Close review' : 'Write a review'}</button>}
+          {canComposeReview && composerOpen && <form className="album-reviews-composer" onSubmit={submitReview} noValidate>
             <textarea className="resize-none" maxLength={400} value={reviewText} onChange={(event) => setReviewText(event.target.value)} placeholder="What do you think of this album?" aria-label="Your album review" />
             <div className="album-reviews-composer-footer">
               <VinylRatingPicker className="album-reviews-rating" value={rating} onChange={setRating} />
