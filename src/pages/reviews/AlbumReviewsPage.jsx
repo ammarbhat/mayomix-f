@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { apiRequest, createAlbumReview, getAlbumDetails, getAlbumReviews, getStoredToken, getUserReviews, itemDetails } from '../../api/api.js'
+import { apiRequest, createAlbumReview, getAlbumDetails, getAlbumReviews, getStoredToken, itemDetails } from '../../api/api.js'
 import AppHeader from '../../components/layout/AppHeader.jsx'
 import MetadataBuffering from '../../components/feedback/MetadataBuffering.jsx'
 import RatingVinyls from '../../components/ratings/RatingVinyls.jsx'
 import VinylRatingPicker from '../../components/ratings/VinylRatingPicker.jsx'
 import ReviewActions from '../../components/reviews/ReviewActions.jsx'
+import { findOwnAlbumReview, prioritizeOwnReview, reviewMatchesUsername, sameReview } from './reviewOrdering.js'
 import './AlbumReviewsPage.css'
 
 function AlbumReviewCard({ review, isOwnReview, currentUsername, token, onSaved, onDeleted }) {
@@ -65,19 +66,8 @@ function AlbumReviewsPage() {
           const username = profileResult.value.username || ''
           setCurrentUsername(username)
           try {
-            let matchingReview = null
-            let offset = 0
-            const pageSize = 29
-            while (!matchingReview) {
-              const ownReviews = await getUserReviews(username, token, pageSize, offset).catch((reviewError) => {
-                if (reviewError.status === 404 || /404|not found/i.test(reviewError.message)) return []
-                throw reviewError
-              })
-              if (cancelled) return
-              matchingReview = ownReviews.find((review) => String(review.mbid || review.album_mbid || review.album?.mbid || '') === String(mbid)) || null
-              if (ownReviews.length < pageSize) break
-              offset += pageSize
-            }
+            const matchingReview = await findOwnAlbumReview(username, token, mbid)
+            if (cancelled) return
             setOwnReview(matchingReview)
             setReviewCheck(matchingReview ? 'reviewed' : 'available')
           } catch {
@@ -105,7 +95,9 @@ function AlbumReviewsPage() {
       await createAlbumReview(mbid, reviewText.trim(), rating, token)
       const updated = await getAlbumReviews(mbid, token)
       setReviews(updated)
-      setOwnReview(updated.find((review) => (review.username || review.user?.username || review.reviewer?.username || review.author?.username) === currentUsername) || null)
+      const postedOwnReview = updated.find((review) => reviewMatchesUsername(review, currentUsername))
+        || await findOwnAlbumReview(currentUsername, token, mbid, { fresh: true }).catch(() => null)
+      setOwnReview(postedOwnReview)
       setReviewCheck('reviewed')
       setReviewText('')
       setComposerOpen(false)
@@ -116,14 +108,12 @@ function AlbumReviewsPage() {
   }
 
   function updateOwnReview(updated) {
-    const sameReview = (candidate) => String(candidate.id || candidate.review_id) === String(updated.id || updated.review_id)
     setOwnReview(updated)
-    setReviews((current) => current.map((review) => sameReview(review) ? updated : review))
+    setReviews((current) => current.map((review) => sameReview(review, updated) ? updated : review))
   }
 
   function removeOwnReview(removed) {
-    const sameReview = (candidate) => String(candidate.id || candidate.review_id) === String(removed.id || removed.review_id)
-    setReviews((current) => current.filter((review) => !sameReview(review)))
+    setReviews((current) => current.filter((review) => !sameReview(review, removed)))
     setOwnReview(null)
     setReviewCheck('available')
     setNotice('Your review was deleted.')
@@ -131,8 +121,7 @@ function AlbumReviewsPage() {
 
   const details = itemDetails(album || {})
   const title = details.title && details.title !== mbid ? details.title : 'Album'
-  const displayedReviews = [...reviews]
-  if (ownReview && !displayedReviews.some((review) => String(review.id || review.review_id) === String(ownReview.id || ownReview.review_id))) displayedReviews.unshift(ownReview)
+  const displayedReviews = prioritizeOwnReview(reviews, ownReview)
   const canComposeReview = reviewCheck === 'available' || reviewCheck === 'error'
 
   return <main className="album-reviews-page">
@@ -162,7 +151,7 @@ function AlbumReviewsPage() {
           {!reviewsError && displayedReviews.length === 0 && <p className="album-reviews-message">No reviews yet. Start the conversation.</p>}
           {!reviewsError && displayedReviews.length > 0 && <div className="album-reviews-list">
             {displayedReviews.map((review, index) => {
-              const isOwnReview = Boolean(ownReview && String(review.id || review.review_id) === String(ownReview.id || ownReview.review_id))
+              const isOwnReview = Boolean(ownReview && sameReview(review, ownReview))
               return <AlbumReviewCard key={review.id || review.review_id || index} review={review} isOwnReview={isOwnReview} currentUsername={currentUsername} token={token} onSaved={updateOwnReview} onDeleted={removeOwnReview} />
             })}
           </div>}

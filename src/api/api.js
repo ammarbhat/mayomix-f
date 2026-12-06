@@ -439,9 +439,9 @@ export async function getLikedSongs(token, onEnriched) {
   return items
 }
 
-export async function getUserReviews(username, token, limit = 29, offset = 0) {
+export async function getUserReviews(username, token, limit = 29, offset = 0, { cache = true } = {}) {
   const query = new URLSearchParams({ limit: String(limit), offset: String(offset) })
-  const payload = await apiRequest(`/users/${encodeURIComponent(username)}/reviews?${query}`, { token })
+  const payload = await apiRequest(`/users/${encodeURIComponent(username)}/reviews?${query}`, { token, cache })
   return listFromPayload(payload)
 }
 

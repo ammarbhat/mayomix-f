@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import AppHeader from '../../components/layout/AppHeader.jsx'
-import { apiRequest, createAlbumReview, getAlbumDetails, getAlbumReviews, getStoredToken, getUserReviews, getAlbumTracklist, itemDetails } from '../../api/api.js'
+import { apiRequest, createAlbumReview, getAlbumDetails, getAlbumReviews, getStoredToken, getAlbumTracklist, itemDetails } from '../../api/api.js'
 import RatingVinyls from '../../components/ratings/RatingVinyls.jsx'
 import MetadataBuffering from '../../components/feedback/MetadataBuffering.jsx'
 import ReviewActions from '../../components/reviews/ReviewActions.jsx'
+import { findOwnAlbumReview, prioritizeOwnReview, reviewMatchesUsername, sameReview } from '../reviews/reviewOrdering.js'
 import './AlbumPage.css'
 
 function AlbumPage() {
@@ -72,19 +73,8 @@ function AlbumPage() {
           try {
             const username = profileResult.value.username
             setCurrentUsername(username)
-            let matchingReview = null
-            let offset = 0
-            const pageSize = 29
-            while (!matchingReview) {
-              const ownReviews = await getUserReviews(username, token, pageSize, offset).catch((reviewError) => {
-                if (reviewError.status === 404 || /404|not found/i.test(reviewError.message)) return []
-                throw reviewError
-              })
-              if (cancelled) return
-              matchingReview = ownReviews.find((review) => String(review.mbid || review.album_mbid || review.album?.mbid || '') === String(mbid)) || null
-              if (ownReviews.length < pageSize) break
-              offset += pageSize
-            }
+            const matchingReview = await findOwnAlbumReview(username, token, mbid)
+            if (cancelled) return
             setOwnReview(matchingReview)
             setReviewCheck(matchingReview ? 'reviewed' : 'available')
           } catch {
@@ -118,6 +108,9 @@ function AlbumPage() {
       await createAlbumReview(mbid, reviewText.trim(), rating, token)
       const updated = await getAlbumReviews(mbid, token)
       setReviews(updated)
+      const postedOwnReview = updated.find((review) => reviewMatchesUsername(review, currentUsername))
+        || await findOwnAlbumReview(currentUsername, token, mbid, { fresh: true }).catch(() => null)
+      setOwnReview(postedOwnReview)
       setReviewCheck('reviewed')
       setReviewText('')
       setComposerOpen(false)
@@ -128,14 +121,12 @@ function AlbumPage() {
   }
 
   function updateOwnReview(updated) {
-    const sameReview = (candidate) => String(candidate.id || candidate.review_id) === String(updated.id || updated.review_id)
     setOwnReview(updated)
-    setReviews((current) => current.map((review) => sameReview(review) ? updated : review))
+    setReviews((current) => current.map((review) => sameReview(review, updated) ? updated : review))
   }
 
   function removeOwnReview(removed) {
-    const sameReview = (candidate) => String(candidate.id || candidate.review_id) === String(removed.id || removed.review_id)
-    setReviews((current) => current.filter((review) => !sameReview(review)))
+    setReviews((current) => current.filter((review) => !sameReview(review, removed)))
     setOwnReview(null)
     setReviewCheck('available')
     setNotice('Your review was deleted.')
@@ -156,8 +147,7 @@ function AlbumPage() {
   const tracks = album?.tracks || album?.tracklist || album?.media?.flatMap((medium) => medium.tracks || []) || []
   const hasTracklistDisclosure = tracks.length > 13
   const tracklistId = `tracklist-${mbid}`
-  const displayedReviews = [...reviews]
-  if (ownReview && !displayedReviews.some((review) => String(review.id || review.review_id) === String(ownReview.id || ownReview.review_id))) displayedReviews.push(ownReview)
+  const displayedReviews = prioritizeOwnReview(reviews, ownReview)
   const albumMetadataLoading = loading || tracklistLoading
 
   useLayoutEffect(() => {
@@ -252,7 +242,7 @@ function AlbumPage() {
         <section className="album-reviews-panel" aria-label="Album reviews">
           {reviewsError && <p className="album-empty-reviews" role="status">Reviews are temporarily unavailable.</p>}
           {displayedReviews.length ? displayedReviews.map((review, index) => {
-            const isOwnReview = Boolean(ownReview && String(review.id || review.review_id) === String(ownReview.id || ownReview.review_id))
+            const isOwnReview = Boolean(ownReview && sameReview(review, ownReview))
             return <article className="album-review-entry" key={review.id || review.review_id || index}>
             {isOwnReview && <ReviewActions review={ownReview} token={token} onSaved={updateOwnReview} onDeleted={removeOwnReview} />}
             <span>@{review.username || review.user?.username || review.reviewer?.username || review.author?.username || (isOwnReview ? currentUsername : '') || 'listener'}</span>
